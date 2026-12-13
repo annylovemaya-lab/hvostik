@@ -1,4 +1,4 @@
-/* Хвостик ver. 1.2 — логика приложения */
+/* Хвостик ver. 1.5 — логика приложения */
 "use strict";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -318,12 +318,19 @@ function vCalendar() {
   <div class="card"><h3>Что добавить</h3><div id="calT">${["first", "vac", "work", "wknd"].map(k => `<label class="row" style="padding:8px 0"><input type="checkbox" data-c="${k}" checked style="width:22px;height:22px;accent-color:var(--pri)"><span class="grow">${SCHED[k].t}<br><span class="muted sm">${calRange(k)}</span></span></label>`).join("")}<label class="row" style="padding:8px 0"><input type="checkbox" id="calH" checked style="width:22px;height:22px;accent-color:var(--pri)"><span class="grow">Здоровье: прививки, обработки, визиты<br><span class="muted sm">с напоминанием накануне</span></span></label></div>
   <div class="chips" style="margin:10px 0"><button class="chip on" data-cm="r">Только пункты с колокольчиком</button><button class="chip" data-cm="all">Все пункты</button></div>
   <button class="btn p w" id="calDl"><i class="ti ti-calendar-down"></i>Скачать файл календаря</button><p class="muted sm" id="calMsg"></p><textarea id="calTxt" hidden readonly style="min-height:120px;font-size:.75rem"></textarea></div>
+
+  <div class="card"><h3>Уведомления как в «Моём ритме»</h3><p class="sm" style="margin-top:0">Приходят на экран блокировки, даже когда Хвостик закрыт. Нужен iPhone с iOS 16.4 или новее и Хвостик, добавленный на экран «Домой». Настройка один раз, подробно в инструкции <b>Ещё → Как пользоваться</b>.</p>
+  <button class="btn p w" id="pushOn"><i class="ti ti-bell-ringing"></i>1. Включить уведомления на этом телефоне</button>
+  <button class="btn w" id="pushCp" style="margin-top:8px"><i class="ti ti-copy"></i>2. Скопировать данные для GitHub</button>
+  <p class="muted sm" id="pushMsg"></p><textarea id="pushTxt" hidden readonly style="min-height:120px;font-size:.7rem"></textarea></div>
   <div class="card"><h3>Звук в открытом приложении</h3><p class="sm muted" style="margin-top:0">Пока Хвостик открыт, он подаёт сигнал в момент пункта расписания с колокольчиком. На iPhone звук не слышен в беззвучном режиме.</p><label class="row"><input type="checkbox" id="remIn" ${SET().remind ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--pri)"> Сигнал в открытом приложении</label></div>`;
 }
 function calRange(k) { const s = SET(); if (k === "first") return dLabel(s.arrive) + " и ещё 2 дня"; if (k === "vac") return "с " + dLabel(addD(s.arrive, 3)) + " до " + dLabel(addD(s.workStart, -1)); if (k === "work") return "Пн–Пт с " + dLabel(s.workStart); return "Сб–Вс с " + dLabel(s.workStart); }
 let CALMODE = "r";
 BIND.calendar = () => {
   $$("[data-cm]").forEach(b => b.onclick = () => { CALMODE = b.dataset.cm; $$("[data-cm]").forEach(x => x.classList.toggle("on", x === b)); });
+  $("#pushOn").onclick = async () => { const m = $("#pushMsg"); try { const sub = await pushSub(true); m.textContent = "Уведомления на этом телефоне включены. Теперь нажми «Скопировать данные для GitHub»."; if (Notification.permission === "granted") await (await navigator.serviceWorker.ready).showNotification("Хвостик", {body:"Проверка: так будут приходить напоминания.", icon:"icon-180.png"}); } catch (e) { m.textContent = e.message || String(e); } };
+  $("#pushCp").onclick = async () => { const m = $("#pushMsg"), t = $("#pushTxt"); try { const sub = await pushSub(false); if (!sub) { m.textContent = "Сначала нажми кнопку 1."; return; } const txt = JSON.stringify({sub:sub.toJSON(), plan:pushPlan()}); t.hidden = false; t.value = txt; t.select(); try { await navigator.clipboard.writeText(txt); m.textContent = "Скопировано. Вставь в секрет PUSH_DATA на GitHub (шаг 4 инструкции)."; } catch (e) { m.textContent = "Скопируй текст из поля вручную и вставь в секрет PUSH_DATA."; } } catch (e) { m.textContent = e.message || String(e); } };
   $("#remIn").onchange = e => { SET().remind = e.target.checked ? 1 : 0; touch("main"); };
   $("#calDl").onclick = async () => {
     const tp = $$("[data-c]").filter(c => c.checked).map(c => c.dataset.c);
@@ -332,6 +339,21 @@ BIND.calendar = () => {
     await saveFile("hvostik-raspisanie.ics", txt, "#calMsg", "#calTxt");
   };
 };
+
+const VAPID_PUB = "BJ592uX7YUEgWPlSXQoehEnF_I2V7Ivx4ahvV1aQnYKYojpsglaGH90ZtXbFaQcr3LtSimEluGyjD3C2d8iWgVQ";
+function b64u(s) { const p = "=".repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+function pushPlan() {
+  const s = SET(), o = {tz:"+03:00", arrive:s.arrive, workStart:s.workStart, items:{}, once:[]};
+  ["first", "vac", "work", "wknd"].forEach(k => o.items[k] = items(k).filter(x => x.r).map(x => ({tm:x.tm, t:"Сэм: " + x.t, n:x.n})));
+  M().health.filter(h => !h.done && h.d >= today()).forEach(h => { o.once.push({at:h.d + "T10:00:00+03:00", t:"Сэм: " + h.t, n:h.n || ""}); o.once.push({at:addD(h.d, -1) + "T20:00:00+03:00", t:"Завтра: " + h.t, n:h.n || ""}); });
+  return o;
+}
+async function pushSub(create) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("Откройте Хвостик с экрана «Домой» (iOS 16.4+): в обычном Safari уведомления недоступны.");
+  const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+  if (!sub && create) { const perm = await Notification.requestPermission(); if (perm !== "granted") throw new Error("Уведомления не разрешены. Включите их: Настройки iPhone → Уведомления → Хвостик."); sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID_PUB)}); }
+  return sub;
+}
 function icsEsc(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
 function fold(l) { const enc = new TextEncoder(); const out = []; let cur = "", n = 0, lim = 73; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > lim) { out.push(cur); cur = " "; n = 1; lim = 73; } cur += ch; n += b; } out.push(cur); return out.join("\r\n"); }
 function buildICS(tpls, all, health) {
@@ -706,7 +728,7 @@ function vSettings() {
   <div class="card"><h3>Синхронизация</h3><p class="sm" id="syncTxt" style="margin-top:0"></p></div>
   <div class="card"><h3>Резервная копия</h3><p class="muted sm" style="margin-top:0">Файл со всеми записями, расписанием и прогрессом.</p><div class="row wrap"><button class="btn p" id="bkS"><i class="ti ti-download"></i>Сохранить копию</button><label class="btn"><i class="ti ti-upload"></i>Восстановить<input type="file" id="bkL" accept=".json,application/json" hidden></label></div><p class="muted sm" id="bkM"></p><textarea id="bkT" hidden readonly style="min-height:100px;font-size:.7rem"></textarea></div>
   <div class="card"><h3>Сброс</h3><button class="btn" id="rAll" style="color:var(--bad-t)"><i class="ti ti-trash"></i>Удалить все данные</button></div>
-  <p class="muted sm" style="text-align:center">Хвостик · ver. 1.2 · для Сэма</p>`;
+  <p class="muted sm" style="text-align:center">Хвостик · ver. 1.5 · для Сэма</p>`;
 }
 BIND.settings = () => {
   const s = SET();
