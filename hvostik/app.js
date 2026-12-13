@@ -1,4 +1,4 @@
-/* Хвостик ver. 1.5 — логика приложения */
+/* Хвостик ver. 1.7 — логика приложения */
 "use strict";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -186,7 +186,7 @@ function vHome() {
   if (runs.length) h += `<div class="row wrap" style="margin:-4px 0 14px">${runs.map(([k, t]) => `<span class="tag">${t}: ${fmtDur((Date.now() - a[k]) / 6e4)}</span>`).join("")}</div>`;
   if (ph === "prep") {
     const left = diffD(dk, s.arrive);
-    h += `<div class="card"><h3>До приезда Сэма ${left} ${ru(left, "день", "дня", "дней")}</h3><p class="muted sm" style="margin-top:0">Пока собаки нет, подготовься: чек-лист «До приезда», основы обучения и расписание первых дней.</p><div class="row wrap"><a class="btn p" href="#first">Подготовка</a><a class="btn" href="#basics">Основы</a><a class="btn" href="https://claude.ai/artifact/GZpSw9RCRJWy25P2rA8rCi">Список покупок</a></div></div>`;
+    h += `<div class="card"><h3>До приезда Сэма ${left} ${ru(left, "день", "дня", "дней")}</h3><p class="muted sm" style="margin-top:0">Пока собаки нет, подготовься: чек-лист «До приезда», основы обучения и расписание первых дней.</p><div class="row wrap"><a class="btn p" href="#first">Подготовка</a><a class="btn" href="#basics">Основы</a><a class="btn" href="shop.html">Список покупок</a></div></div>`;
   } else {
     const it = items(ph), nm = nowHM();
     const nxt = it.filter(x => !D.done[x.id]).find(x => x.tm >= nm) || null;
@@ -728,7 +728,7 @@ function vSettings() {
   <div class="card"><h3>Синхронизация</h3><p class="sm" id="syncTxt" style="margin-top:0"></p></div>
   <div class="card"><h3>Резервная копия</h3><p class="muted sm" style="margin-top:0">Файл со всеми записями, расписанием и прогрессом.</p><div class="row wrap"><button class="btn p" id="bkS"><i class="ti ti-download"></i>Сохранить копию</button><label class="btn"><i class="ti ti-upload"></i>Восстановить<input type="file" id="bkL" accept=".json,application/json" hidden></label></div><p class="muted sm" id="bkM"></p><textarea id="bkT" hidden readonly style="min-height:100px;font-size:.7rem"></textarea></div>
   <div class="card"><h3>Сброс</h3><button class="btn" id="rAll" style="color:var(--bad-t)"><i class="ti ti-trash"></i>Удалить все данные</button></div>
-  <p class="muted sm" style="text-align:center">Хвостик · ver. 1.5 · для Сэма</p>`;
+  <p class="muted sm" style="text-align:center">Хвостик · ver. 1.7 · для Сэма</p>`;
 }
 BIND.settings = () => {
   const s = SET();
