@@ -1,4 +1,4 @@
-/* Хвостик ver. 1.7 — логика приложения */
+/* Хвостик ver. 1.8 — логика приложения */
 "use strict";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -728,7 +728,7 @@ function vSettings() {
   <div class="card"><h3>Синхронизация</h3><p class="sm" id="syncTxt" style="margin-top:0"></p></div>
   <div class="card"><h3>Резервная копия</h3><p class="muted sm" style="margin-top:0">Файл со всеми записями, расписанием и прогрессом.</p><div class="row wrap"><button class="btn p" id="bkS"><i class="ti ti-download"></i>Сохранить копию</button><label class="btn"><i class="ti ti-upload"></i>Восстановить<input type="file" id="bkL" accept=".json,application/json" hidden></label></div><p class="muted sm" id="bkM"></p><textarea id="bkT" hidden readonly style="min-height:100px;font-size:.7rem"></textarea></div>
   <div class="card"><h3>Сброс</h3><button class="btn" id="rAll" style="color:var(--bad-t)"><i class="ti ti-trash"></i>Удалить все данные</button></div>
-  <p class="muted sm" style="text-align:center">Хвостик · ver. 1.7 · для Сэма</p>`;
+  <p class="muted sm" style="text-align:center">Хвостик · ver. 1.8 · для Сэма</p>`;
 }
 BIND.settings = () => {
   const s = SET();
